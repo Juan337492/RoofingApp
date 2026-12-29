@@ -1,17 +1,131 @@
-:root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+/* Self-hosted Latin WOFF2 fonts (~76 KB total vs 606 KB TTFs) with metric-matched fallbacks to prevent CLS. */
+@font-face {
+  font-family: 'BarlowCondensedFallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('sans-serif');
+  size-adjust: 82.5%;
+  ascent-override: 121.2%;
+  descent-override: 24.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'BarlowFallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('sans-serif');
+  size-adjust: 98.8%;
+  ascent-override: 101.2%;
+  descent-override: 20.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Barlow_400Regular';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Barlow_400Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow_500Medium';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Barlow_500Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'BarlowCondensed_500Medium';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/BarlowCondensed_500Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'BarlowCondensed_600SemiBold';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/BarlowCondensed_600SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'BarlowCondensed_700Bold';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/BarlowCondensed_700Bold.woff2') format('woff2');
+}
+
+/* Metric-matched fallbacks while WOFF2 files swap in. */
+[data-fp='h1'],
+[data-fp='h2'],
+[data-fp='h3'],
+[data-fp='phone-number'],
+[data-fp='brand-name'] {
+  font-family: 'BarlowCondensed_700Bold', 'BarlowCondensedFallback', sans-serif;
+}
+[data-fp='h1'],
+[data-fp='h2'] {
+  font-family: 'BarlowCondensed_600SemiBold', 'BarlowCondensedFallback', sans-serif;
+}
+[data-fp='h3'] {
+  font-family: 'BarlowCondensed_500Medium', 'BarlowCondensedFallback', sans-serif;
+}
+
+/* Pure-CSS hero gradient scrim (replaces expo-linear-gradient on web). */
+[data-hero-fade] {
+  background-image: linear-gradient(
+    180deg,
+    rgba(13, 13, 13, 0.97) 0%,
+    rgba(13, 13, 13, 0.9) 45%,
+    rgba(13, 13, 13, 0.3) 75%,
+    rgba(13, 13, 13, 0.05) 100%
+  );
+}
+
+@media (min-width: 820px) {
+  [data-hero-fade] {
+    background-image: linear-gradient(
+      90deg,
+      rgba(13, 13, 13, 0.97) 0%,
+      rgba(13, 13, 13, 0.9) 40%,
+      rgba(13, 13, 13, 0.3) 62%,
+      rgba(13, 13, 13, 0.05) 100%
+    );
+  }
 }
 
 /*
- * First paint on wider screens. The exported HTML is always the phone layout, so
- * these rules give tagged elements their wide layout until the app takes over and
- * sets data-hydrated. Values mirror the width checks in the components.
+ * Permanent CSS-driven responsive layout on web for pure-style components.
+ * Keeps SSR HTML and hydrated desktop layout identical with zero JS re-renders.
+ */
+@media (min-width: 820px) {
+  [data-fp='h1'] { font-size: 56px !important; line-height: 61.6px !important; }
+  [data-fp='h2'] { font-size: 38px !important; line-height: 41.8px !important; }
+  [data-fp='h3'] { font-size: 23px !important; line-height: 28.75px !important; }
+  [data-fp='phone-number'] { font-size: 64px !important; line-height: 67.2px !important; }
+
+  [data-fp='section'] { padding: 72px 32px !important; }
+  [data-fp='section-x'] { padding-left: 32px !important; padding-right: 32px !important; }
+
+  [data-fp='trust-bar'] { flex-direction: row !important; align-items: center !important; gap: 48px !important; }
+  [data-fp='trust-facts'] { flex: 1 1 0% !important; flex-direction: row !important; gap: 32px !important; }
+  [data-fp='trust-fact'] { flex: 1 1 0% !important; }
+
+  [data-fp='service-row'] { width: 47% !important; }
+
+  [data-fp='footer-inner'] { padding-left: 32px !important; padding-right: 32px !important; }
+  [data-fp='footer-row'] { flex-direction: row !important; }
+  [data-fp='footer-logo'] { width: 112px !important; height: 112px !important; }
+  [data-fp='footer-cols'] { flex: 3 1 0% !important; column-gap: 32px !important; }
+  [data-fp='footer-col'] { flex: 1 1 0% !important; min-width: 180px !important; width: auto !important; }
+  [data-fp='footer-link'] { padding-top: 3px !important; padding-bottom: 3px !important; }
+}
+
+/*
+ * First-paint rules for components that still depend on measured width in JS
+ * (Header breakpoints, Hero bleed, RoofHead). Active only until data-hydrated.
  */
 @media (min-width: 640px) {
   html:not([data-hydrated]) [data-fp='header-bar'] { padding-left: 32px !important; padding-right: 32px !important; }
@@ -24,31 +138,12 @@
 }
 
 @media (min-width: 820px) {
-  html:not([data-hydrated]) [data-fp='h1'] { font-size: 56px !important; line-height: 61.6px !important; }
-  html:not([data-hydrated]) [data-fp='h2'] { font-size: 38px !important; line-height: 41.8px !important; }
-  html:not([data-hydrated]) [data-fp='h3'] { font-size: 23px !important; line-height: 28.75px !important; }
-  html:not([data-hydrated]) [data-fp='phone-number'] { font-size: 64px !important; line-height: 67.2px !important; }
-
-  html:not([data-hydrated]) [data-fp='section'] { padding: 72px 32px !important; }
-  html:not([data-hydrated]) [data-fp='section-x'] { padding-left: 32px !important; padding-right: 32px !important; }
-  /* The hero drops the page's max width so the video can run off the right edge;
-     the left padding lines its text up with the sections below. */
   html:not([data-hydrated]) [data-fp='hero-section'] { max-width: 100% !important; padding: 56px 0 56px max(32px, calc(50% - 548px)) !important; }
-
-  html:not([data-hydrated]) [data-fp='hero-fade'] > * {
-    background-image: linear-gradient(90deg, rgba(13, 13, 13, 0.97) 0%, rgba(13, 13, 13, 0.9) 40%, rgba(13, 13, 13, 0.3) 62%, rgba(13, 13, 13, 0.05) 100%) !important;
-  }
   html:not([data-hydrated]) [data-fp='hero-row'] { flex-direction: row !important; gap: 40px !important; }
   html:not([data-hydrated]) [data-fp='hero-copy'] { flex: 0 1 460px !important; }
   html:not([data-hydrated]) [data-fp='hero-media'] { flex: 1 1 0% !important; min-width: 50% !important; max-width: 960px !important; margin: 0 0 0 auto !important; align-self: auto !important; }
   html:not([data-hydrated]) [data-fp='hero-frame'] { border-radius: 4px 0 0 4px !important; }
-
-  html:not([data-hydrated]) [data-fp='trust-bar'] { flex-direction: row !important; align-items: center !important; gap: 48px !important; }
-  html:not([data-hydrated]) [data-fp='trust-facts'] { flex: 1 1 0% !important; flex-direction: row !important; gap: 32px !important; }
-  html:not([data-hydrated]) [data-fp='trust-fact'] { flex: 1 1 0% !important; }
-
   html:not([data-hydrated]) [data-fp='roof-head'] { padding-top: 136px !important; align-items: center !important; gap: 28px !important; }
-  html:not([data-hydrated]) [data-fp='service-row'] { width: 47% !important; }
 }
 
 @media (min-width: 1120px) {

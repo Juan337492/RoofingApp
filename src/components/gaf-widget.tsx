@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 import { Colors } from '@/constants/theme';
 
 /** Embeds a GAF web widget on iOS/Android via WebView. */
-export function GafWidget({ url, title }: { url: string; title: string }) {
+export function GafWidget({ url, title }: { url: string; title: string; defer?: boolean }) {
   return (
     <View style={{ height: 1000, borderRadius: 8, overflow: 'hidden', backgroundColor: Colors.white }}>
       <WebView

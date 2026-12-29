@@ -1,8 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { msg, T, useGT, useMessages } from 'gt-react-native';
 import { Fragment } from 'react';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Text, View } from 'react-native';
 
+import { HeroFade } from '@/components/hero-fade';
 import { HeroVideo } from '@/components/hero-video';
 import { Screen } from '@/components/screen';
 import { fullRun, hasLine, useLane } from '@/components/full-run';
@@ -21,6 +21,7 @@ import {
   PhoneLettering,
   PressableLink,
   Section,
+  useDesktopNativeOnly,
   useIsDesktop,
   type InteractionState,
 } from '@/components/ui';
@@ -52,19 +53,16 @@ const css = (value: string) => value as unknown as number;
  * (under an orange rule in the native apps, which do not draw the line). That also
  * leaves an even number of rows to pair up beneath it.
  */
-function ServiceRow({ slug, name, featured }: { slug: string; name: string; featured?: boolean }) {
+function FeaturedServiceRow({ slug, name }: { slug: string; name: string }) {
   const isDesktop = useIsDesktop();
   const m = useMessages();
   return (
     <PressableLink
       href={{ pathname: '/services/[slug]', params: { slug } }}
-      firstPaintName={featured ? undefined : 'service-row'}
       style={(state) => [
-        featured
-          ? hasLine
-            ? { paddingTop: 8, paddingBottom: 28, gap: 6, alignItems: isDesktop ? 'center' : undefined }
-            : { width: '100%', paddingTop: 22, paddingBottom: 28, borderTopWidth: 3, borderTopColor: Colors.orange, gap: 6 }
-          : { width: isDesktop ? '47%' : '100%', paddingVertical: 20, borderTopWidth: 1, borderTopColor: Colors.border, gap: 4 },
+        hasLine
+          ? { paddingTop: 8, paddingBottom: 28, gap: 6, alignItems: isDesktop ? 'center' : undefined }
+          : { width: '100%', paddingTop: 22, paddingBottom: 28, borderTopWidth: 3, borderTopColor: Colors.orange, gap: 6 },
         state.focused && { outlineColor: Colors.orange, outlineStyle: 'solid', outlineWidth: 3, outlineOffset: 2 },
       ]}>
       {(state: InteractionState) => (
@@ -72,14 +70,44 @@ function ServiceRow({ slug, name, featured }: { slug: string; name: string; feat
           <Text
             style={{
               fontFamily: Fonts.heading,
-              fontSize: featured ? 40 : 28,
-              lineHeight: featured ? 44 : 32,
+              fontSize: 40,
+              lineHeight: 44,
               color: state.hovered || state.pressed ? Colors.orange : Colors.white,
               textDecorationLine: state.hovered ? 'underline' : 'none',
             }}>
             {m(name)}
           </Text>
-          <Body style={featured ? { fontSize: 18, lineHeight: 28, textAlign: hasLine && isDesktop ? 'center' : undefined } : { fontSize: 16, lineHeight: 24 }}>{m(serviceBlurbs[slug])}</Body>
+          <Body style={{ fontSize: 18, lineHeight: 28, textAlign: hasLine && isDesktop ? 'center' : undefined }}>{m(serviceBlurbs[slug])}</Body>
+        </>
+      )}
+    </PressableLink>
+  );
+}
+
+function ServiceRow({ slug, name }: { slug: string; name: string }) {
+  const isDesktop = useDesktopNativeOnly();
+  const m = useMessages();
+  return (
+    <PressableLink
+      href={{ pathname: '/services/[slug]', params: { slug } }}
+      firstPaintName="service-row"
+      style={(state) => [
+        { width: isDesktop ? '47%' : '100%', paddingVertical: 20, borderTopWidth: 1, borderTopColor: Colors.border, gap: 4 },
+        state.focused && { outlineColor: Colors.orange, outlineStyle: 'solid', outlineWidth: 3, outlineOffset: 2 },
+      ]}>
+      {(state: InteractionState) => (
+        <>
+          <Text
+            style={{
+              fontFamily: Fonts.heading,
+              fontSize: 28,
+              lineHeight: 32,
+              color: state.hovered || state.pressed ? Colors.orange : Colors.white,
+              textDecorationLine: state.hovered ? 'underline' : 'none',
+            }}>
+            {m(name)}
+          </Text>
+          <Body style={{ fontSize: 16, lineHeight: 24 }}>{m(serviceBlurbs[slug])}</Body>
         </>
       )}
     </PressableLink>
@@ -131,15 +159,7 @@ export default function HomeScreen() {
         <ShingleField colors={ShingleColors.charcoal} />
         {/* Fade the shingles out behind the text so the headline sits on near-solid black:
             left to right on desktop (text on the left), top to bottom on phones (text above the video). */}
-        <View {...firstPaint('hero-fade')} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
-          <LinearGradient
-            colors={['rgba(13, 13, 13, 0.97)', 'rgba(13, 13, 13, 0.9)', 'rgba(13, 13, 13, 0.3)', 'rgba(13, 13, 13, 0.05)']}
-            locations={isDesktop ? [0, 0.4, 0.62, 1] : [0, 0.45, 0.75, 1]}
-            start={{ x: 0, y: 0 }}
-            end={isDesktop ? { x: 1, y: 0 } : { x: 0, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
+        <HeroFade isDesktop={isDesktop} />
         <Section
           variant="transparent"
           firstPaintName="hero-section"
@@ -199,7 +219,7 @@ export default function HomeScreen() {
           <Heading level={2}>
             <T>What we fix and install</T>
           </Heading>
-          <ServiceRow slug={services[0].slug} name={services[0].name} featured />
+          <FeaturedServiceRow slug={services[0].slug} name={services[0].name} />
         </Head>
         <View {...anchor('column')} style={{ marginTop: hasLine && isDesktop ? 12 : 0, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           {services.slice(1).map((service) => (
@@ -260,7 +280,11 @@ export default function HomeScreen() {
               <OrangeButton label={gt('Compare shingles')} href="/shingles" />
             </View>
           </View>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis:320, maxWidth: 548, gap: Spacing.md }}>
+          <View
+            style={[
+              { flexGrow: 1, flexShrink: 1, flexBasis: 320, maxWidth: 548, gap: Spacing.md },
+              Platform.OS === 'web' ? ({ contentVisibility: 'auto', containIntrinsicBlockSize: 'auto 300px' } as object) : null,
+            ]}>
             {/* Three across at every width, so the six always make two even rows. */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.lg }}>
               {TimberlineColors.map((color, i) => (

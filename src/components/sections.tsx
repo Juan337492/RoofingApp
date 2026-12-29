@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { msg, T, useGT, useMessages } from 'gt-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -6,7 +5,8 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { ShingleField } from '@/components/shingle-field';
 import { hasLine, useLane } from '@/components/full-run';
 import { anchor, ROOF } from '@/components/line-geometry';
-import { Body, firstPaint, Heading, OrangeButton, PhoneLettering, Section, Stars, useIsDesktop, useLayoutWidth, useTone, type InteractionState } from '@/components/ui';
+import { Body, firstPaint, Heading, OrangeButton, PhoneLettering, Section, Stars, useDesktopNativeOnly, useIsDesktop, useLayoutWidth, useTone, type InteractionState } from '@/components/ui';
+import { WebImg } from '@/components/web-img';
 import { Site } from '@/constants/site';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import type { Faq } from '@/data/services';
@@ -81,7 +81,7 @@ export function RatingBadge() {
 }
 
 export function TrustBar() {
-  const isDesktop = useIsDesktop();
+  const isDesktop = useDesktopNativeOnly();
   const gt = useGT();
   const m = useMessages();
 
@@ -95,14 +95,20 @@ export function TrustBar() {
           gap: isDesktop ? Spacing.xxl : Spacing.lg,
         }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
-          <Image
-            source={require('../../assets/images/gaf-certified.png')}
+          <WebImg
+            nativeSource={require('../../assets/images/gaf-certified.png')}
+            webSrc="/images/gaf-certified.webp"
+            width={92}
+            height={92}
             style={{ width: 92, height: 92 }}
             contentFit="contain"
             accessibilityLabel={gt('GAF Certified Residential Roofing Contractor')}
           />
-          <Image
-            source={require('../../assets/images/atlas-gold.png')}
+          <WebImg
+            nativeSource={require('../../assets/images/atlas-gold.png')}
+            webSrc="/images/atlas-gold.webp"
+            width={92}
+            height={92}
             style={{ width: 92, height: 92 }}
             contentFit="contain"
             accessibilityLabel={gt('Atlas Pro Plus Gold certified contractor')}

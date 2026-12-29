@@ -25,7 +25,8 @@ export const Fonts = {
   headingMedium: 'BarlowCondensed_500Medium',
   body: 'Barlow_400Regular',
   bodyMedium: 'Barlow_500Medium',
-  bodySemiBold: 'Barlow_600SemiBold',
+  /** Shares Medium weight so we don't ship a 6th font file for 3 small labels. */
+  bodySemiBold: 'Barlow_500Medium',
 } as const;
 
 export const Spacing = {

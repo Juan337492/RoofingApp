@@ -125,8 +125,10 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
   useEffect(() => {
     if (!started && currentTime > 0) {
       setStarted(true);
+      // Stop polling once the first real frame has rendered so HeroVideo stays at 0 Hz.
+      player.timeUpdateEventInterval = 0;
     }
-  }, [currentTime, started]);
+  }, [currentTime, started, player]);
 
   const leftRadius = edge === 'both' ? 0 : 4;
   const rightRadius = edge === 'none' ? 4 : 0;

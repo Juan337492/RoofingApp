@@ -3,11 +3,12 @@
  * Runs after `expo export --platform web`:
  * - removes pages that should not be public: dynamic-route templates such as
  *   services/[slug].html and Expo Router's debug _sitemap.html
+ * - injects a homepage-only LCP hero poster preload into index.html
  * - writes sitemap.xml and robots.txt from the pages that remain
  *
  * Usage: node scripts/finalize-web-export.mjs <dist-dir>
  */
-import { readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const SITE_URL = 'https://dynamicroofingandconstruction.us';
@@ -21,7 +22,7 @@ function htmlFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      return name.startsWith('_expo') || name === 'assets' ? [] : htmlFiles(path);
+      return name.startsWith('_expo') || name === 'assets' || name === 'fonts' || name === 'images' ? [] : htmlFiles(path);
     }
     return name.endsWith('.html') ? [path] : [];
   });
@@ -39,6 +40,32 @@ for (const file of htmlFiles(dist)) {
   // The not-found page is served for 404s but is not a page to index.
   if (route.includes('+not-found')) continue;
   urls.push(route === 'index' ? '/' : `/${route.replace(/\/index$/, '')}`);
+}
+
+// Ensure <meta charset="utf-8"> sits at the start of <head> (before react-helmet JSON-LD)
+// so browsers never exceed the 1,024-byte charset prescan window, and inject the
+// homepage-only hero poster preload if React didn't already hoist it.
+for (const file of htmlFiles(dist)) {
+  let html = readFileSync(file, 'utf8');
+  let changed = false;
+  if (html.includes('<head>') && !html.startsWith('<!DOCTYPE html><html') === false) {
+    const charsetRe = /<meta\s+charSet="utf-8"\s*\/?>/i;
+    if (charsetRe.test(html) && !html.includes('<head><meta charset="utf-8"')) {
+      html = html.replace(charsetRe, '').replace('<head>', '<head><meta charset="utf-8"/>');
+      changed = true;
+    }
+  }
+  if (changed) writeFileSync(file, html);
+}
+
+const indexHtmlPath = join(dist, 'index.html');
+if (existsSync(indexHtmlPath) && existsSync(join(dist, 'images', 'hero-poster.webp'))) {
+  const html = readFileSync(indexHtmlPath, 'utf8');
+  const preload =
+    '<link rel="preload" as="image" href="/images/hero-poster.webp" imagesrcset="/images/hero-poster-mobile.webp 768w, /images/hero-poster.webp 1280w" imagesizes="(min-width: 820px) 783px, 100vw" fetchpriority="high"/>';
+  if (!html.includes('hero-poster-mobile.webp 768w') && !html.includes('rel="preload" as="image" href="/images/hero-poster.webp"')) {
+    writeFileSync(indexHtmlPath, html.replace('</head>', `${preload}</head>`));
+  }
 }
 
 // Home first, then shallow pages before deeper ones.
