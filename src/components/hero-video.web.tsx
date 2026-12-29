@@ -39,13 +39,18 @@ function OverlayButton({ label, accessibilityLabel, onPress }: { label: string; 
  * - Uses native <video preload="none"> (no expo-video in web bundle) and defers
  *   attaching the video src until after load/idle so the MP4 never competes with
  *   first-load JS, fonts, or LCP.
+ * - Starts with sound where the browser allows it. Most block sound until the visitor
+ *   interacts, so there it starts muted and the first tap, click or key turns it on.
  * - Uses native playing/pause/volumechange events (0 Hz steady-state re-renders).
  */
 export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' }) {
   const pathname = usePathname();
   const gt = useGT();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const controlsRef = useRef<View>(null);
   const srcAttached = useRef(false);
+  /** Set once the visitor uses the sound or play button: from then on their choice stands. */
+  const soundChosen = useRef(false);
   const [started, setStarted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -61,8 +66,13 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
     el.muted = !withSound;
     el.volume = 0.8;
     setMuted(!withSound);
-    const p = el.play();
-    if (p && typeof p.catch === 'function') p.catch(() => {});
+    el.play()?.catch((error: unknown) => {
+      // Sound was blocked: keep the picture going without it.
+      if (!withSound || (error as DOMException)?.name !== 'NotAllowedError') return;
+      el.muted = true;
+      setMuted(true);
+      el.play()?.catch(() => {});
+    });
   }, []);
 
   // Defer background video fetch until the page has finished loading & settled,
@@ -78,7 +88,7 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
       if (document.visibilityState !== 'visible') return;
       const run = () => {
         if (!cancelled && !srcAttached.current && document.visibilityState === 'visible') {
-          attachAndPlay(false);
+          attachAndPlay(true);
         }
       };
       if (typeof window.requestIdleCallback === 'function') {
@@ -102,6 +112,29 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
       }
       if (timerId !== null) clearTimeout(timerId);
     };
+  }, [pathname, attachAndPlay]);
+
+  // Where the browser blocked sound, turn it on at the visitor's first interaction.
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const events = ['click', 'touchend', 'keydown'] as const;
+    const stop = () => events.forEach((name) => document.removeEventListener(name, unmute, true));
+    const unmute = (event: Event) => {
+      if (soundChosen.current) return stop();
+      const el = videoRef.current;
+      if (!el || el.paused) return;
+      if (!el.muted) return stop();
+      // The end of a scroll does not count as an interaction, and unmuting then would pause the video.
+      if (navigator.userActivation && !navigator.userActivation.isActive) return;
+      const target = event.target instanceof Element ? event.target : null;
+      // The video's own buttons set the sound themselves, and links lead away from it.
+      if (target?.closest('a, [role="link"]') || (controlsRef.current as unknown as HTMLElement | null)?.contains(target)) return;
+      const { top, bottom } = el.getBoundingClientRect();
+      if (bottom <= 0 || top >= window.innerHeight) return;
+      attachAndPlay(true);
+    };
+    events.forEach((name) => document.addEventListener(name, unmute, true));
+    return stop;
   }, [pathname, attachAndPlay]);
 
   // Pause when navigating away or switching tabs.
@@ -167,13 +200,14 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
         ) : null}
       </div>
 
-      <View style={{ position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', gap: 8 }}>
+      <View ref={controlsRef} style={{ position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', gap: 8 }}>
         <OverlayButton
           label={isPlaying ? gt('Pause') : gt('Play')}
           accessibilityLabel={isPlaying ? gt('Pause video') : gt('Play video')}
           onPress={() => {
             const el = videoRef.current;
             if (!el) return;
+            soundChosen.current = true;
             if (isPlaying) {
               el.pause();
               return;
@@ -188,6 +222,7 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
           onPress={() => {
             const el = videoRef.current;
             if (!el) return;
+            soundChosen.current = true;
             if (!srcAttached.current) {
               attachAndPlay(true);
               return;
