@@ -18,7 +18,6 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="preload" href="/fonts/BarlowCondensed_700Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/BarlowCondensed_600SemiBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/Barlow_400Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://media.dynamicroofingandconstruction.us" />
         <ScrollViewStyleReset />
         {headNodes}
       </head>

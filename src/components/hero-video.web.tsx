@@ -55,7 +55,7 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
     if (!el) return;
     if (!srcAttached.current) {
       srcAttached.current = true;
-      el.src = Site.heroVideoUrl;
+      el.src = Site.heroVideoPath;
       el.load();
     }
     el.muted = !withSound;

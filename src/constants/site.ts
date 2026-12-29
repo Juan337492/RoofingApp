@@ -21,7 +21,11 @@ export const Site = {
     addressCountry: 'US',
   },
   calendlyUrl: 'https://calendly.com/dynamic-rcllc/roof',
-  heroVideoUrl: 'https://media.dynamicroofingandconstruction.us/Roofing.mp4',
+  /**
+   * Served from public/ and cached for a year, so give a new video a new file name.
+   * The full-size original is https://media.dynamicroofingandconstruction.us/Roofing.mp4.
+   */
+  heroVideoPath: '/video/hero-v1.mp4',
   googleReviewsUrl: 'https://share.google/Mph05eVHfJiXqQHXq',
   socials: [
     { label: 'Facebook', url: 'https://www.facebook.com/Dynamic.rcllc' },

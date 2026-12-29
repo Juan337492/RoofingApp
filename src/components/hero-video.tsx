@@ -78,7 +78,7 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
   const pathname = usePathname();
   const gt = useGT();
 
-  const player = useVideoPlayer(Site.heroVideoUrl, (video) => {
+  const player = useVideoPlayer(Site.url + Site.heroVideoPath, (video) => {
     video.loop = true;
     video.muted = true;
     video.volume = 0.8;
