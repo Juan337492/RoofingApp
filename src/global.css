@@ -47,6 +47,7 @@
   html:not([data-hydrated]) [data-fp='trust-facts'] { flex: 1 1 0% !important; flex-direction: row !important; gap: 32px !important; }
   html:not([data-hydrated]) [data-fp='trust-fact'] { flex: 1 1 0% !important; }
 
+  html:not([data-hydrated]) [data-fp='roof-head'] { padding-top: 136px !important; align-items: center !important; gap: 28px !important; }
   html:not([data-hydrated]) [data-fp='service-row'] { width: 47% !important; }
 }
 

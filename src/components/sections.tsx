@@ -4,33 +4,52 @@ import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { ShingleField } from '@/components/shingle-field';
-import { Body, firstPaint, Heading, OrangeButton, PhoneLettering, Section, Stars, useIsDesktop, useTone, type InteractionState } from '@/components/ui';
+import { hasLine, useLane } from '@/components/full-run';
+import { anchor, ROOF } from '@/components/line-geometry';
+import { Body, firstPaint, Heading, OrangeButton, PhoneLettering, Section, Stars, useIsDesktop, useLayoutWidth, useTone, type InteractionState } from '@/components/ui';
 import { Site } from '@/constants/site';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import type { Faq } from '@/data/services';
 
-/** Closing call to action on the logo orange, over a roof that shingles itself. */
-export function CtaBand({ title, subtitle }: { title: string; subtitle?: string }) {
+/**
+ * Closing call to action on the logo orange, over a roof that shingles itself. With
+ * `mark` it leaves room for the logo the home page's lines close into: between the
+ * two columns when they are wide enough, above the title otherwise.
+ */
+export function CtaBand({ title, subtitle, mark }: { title: string; subtitle?: string; mark?: boolean }) {
+  const { markBelow, markWidth } = useLane();
+  const width = useLayoutWidth();
+  const between = mark && width >= 1000;
+  const above = mark && !between;
   const isDesktop = useIsDesktop();
   const gt = useGT();
   return (
     <View style={{ backgroundColor: Colors.orange, overflow: 'hidden' }}>
       <ShingleField />
-      <Section variant="transparent" style={{ paddingVertical: isDesktop ? Spacing.xxxl : Spacing.xxl }}>
+      <Section
+        variant="transparent"
+        style={{ paddingBottom: isDesktop ? Spacing.xxxl : Spacing.xxl, paddingTop: above ? markBelow + Spacing.lg : isDesktop ? Spacing.xxxl : Spacing.xxl }}>
+        {above ? <View {...anchor('mark')} style={{ height: 0, alignSelf: 'stretch' }} /> : null}
         <View
           style={{
+            // Keeps some of the band under the logo.
+            minHeight: between ? markBelow + Spacing.xxl - 2 * Spacing.xxxl : undefined,
             flexDirection: isDesktop ? 'row' : 'column',
             justifyContent: 'space-between',
             alignItems: isDesktop ? 'flex-end' : 'flex-start',
             gap: Spacing.lg,
           }}>
-          <View style={{ gap: Spacing.sm, flexShrink: 1 }}>
+          {/* Beside the logo, the two columns share the rest evenly so it stays centered. */}
+          <View style={{ gap: Spacing.sm, flexShrink: 1, ...(between ? { flexGrow: 1, flexBasis: 0 } : null) }}>
             <Heading level={2}>{title}</Heading>
             {subtitle ? <Body style={{ color: '#FFE7D6' }}>{subtitle}</Body> : null}
           </View>
-          <View style={{ gap: Spacing.md, alignItems: 'flex-start' }}>
-            <PhoneLettering color={Colors.white} />
-            <OrangeButton variant="white" label={gt('Book a free inspection')} onPress={() => Linking.openURL(Site.calendlyUrl)} />
+          {between ? <View {...anchor('mark')} style={{ width: markWidth, flexShrink: 0 }} /> : null}
+          <View style={between ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, alignItems: 'flex-end' } : null}>
+            <View style={{ gap: Spacing.md, alignItems: 'flex-start' }}>
+              <PhoneLettering color={Colors.white} size={between ? (width < 1160 ? 48 : 56) : undefined} />
+              <OrangeButton variant="white" label={gt('Book a free inspection')} onPress={() => Linking.openURL(Site.calendlyUrl)} />
+            </View>
           </View>
         </View>
       </Section>
@@ -147,6 +166,67 @@ export function ProcessSteps({ steps }: { steps: { title: string; description: s
   );
 }
 
+/**
+ * The same steps set along the home page's line, which draws a numbered node over
+ * each numeral. On wide screens they step down at the logo's roof slope, each text
+ * above its node, and `children` sits in the space under the slope.
+ */
+export function ClaimPath({ steps, children }: { steps: { title: string; description: string }[]; children?: React.ReactNode }) {
+  const isDesktop = useIsDesktop();
+  const { offset, stroke, pitch } = useLane();
+  const m = useMessages();
+  const node = isDesktop ? stroke * 2 + 4 : 30;
+  if (!hasLine) {
+    return (
+      <>
+        <ProcessSteps steps={steps} />
+        {children}
+      </>
+    );
+  }
+  return (
+    <View style={{ gap: isDesktop ? 0 : Spacing.xl }}>
+      <View role="list" style={{ gap: isDesktop ? 0 : Spacing.lg }}>
+        {steps.map((step, i) => (
+          <View
+            role="listitem"
+            key={step.title}
+            {...anchor('step')}
+            style={
+              isDesktop
+                ? {
+                    width: pitch - 12,
+                    marginLeft: i * pitch,
+                    height: i ? pitch * ROOF : undefined,
+                    justifyContent: 'flex-end',
+                    paddingBottom: offset < 28 ? node / 2 + 4 : 10,
+                  }
+                : { flexDirection: 'row', gap: Spacing.md }
+            }>
+            <Text
+              style={{
+                fontFamily: Fonts.display,
+                fontSize: node,
+                lineHeight: node,
+                width: isDesktop ? node : 32,
+                textAlign: 'center',
+                color: Colors.orange,
+                ...(isDesktop ? { position: 'absolute', left: -offset - node / 2, bottom: -node / 2 } : null),
+              }}>
+              {i + 1}
+            </Text>
+            <View style={{ flex: isDesktop ? undefined : 1, gap: 6 }}>
+              <Heading level={3}>{m(step.title)}</Heading>
+              <Body>{m(step.description)}</Body>
+            </View>
+          </View>
+        ))}
+      </View>
+      <View style={isDesktop ? { position: 'absolute', left: 0, bottom: 0 } : null}>{children}</View>
+    </View>
+  );
+}
+
 export function FaqAccordion({ faqs }: { faqs: Faq[] }) {
   const [open, setOpen] = useState<number | null>(0);
   const tone = useTone();
@@ -196,13 +276,30 @@ export function FaqAccordion({ faqs }: { faqs: Faq[] }) {
 }
 
 /** One review set large; the rest use ReviewCard. */
-export function FeaturedReview({ name, service, text }: { name: string; service?: string; text: string }) {
+export function FeaturedReview({
+  name,
+  service,
+  text,
+  starSlot,
+}: {
+  name: string;
+  service?: string;
+  text: string;
+  /** The home page's line draws these stars, so only keep their place (and their label). */
+  starSlot?: boolean;
+}) {
   const isDesktop = useIsDesktop();
   const tone = useTone();
   const m = useMessages();
   return (
     <View role="figure" style={{ gap: Spacing.md, maxWidth: 880 }}>
-      <Stars size={20} />
+      {starSlot ? (
+        <View {...anchor('stars')} style={isDesktop ? { position: 'absolute', opacity: 0 } : { height: 42, justifyContent: 'center', opacity: 0 }}>
+          <Stars size={20} />
+        </View>
+      ) : (
+        <Stars size={20} />
+      )}
       <Text
         style={{
           fontFamily: Fonts.headingMedium,
