@@ -41,7 +41,7 @@ export default function ShinglesScreen() {
         <Heading level={2}>
           <T>Explore Timberline HDZ{'\u00AE'}</T>
         </Heading>
-        <GafWidget url="https://widgets.gaf.com/hdz-widget" title="GAF Timberline HDZ" />
+        <GafWidget url="https://widgets.gaf.com/hdz-widget" title="GAF Timberline HDZ" defer />
       </Section>
     </Screen>
   );

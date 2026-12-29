@@ -78,7 +78,7 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
   const pathname = usePathname();
   const gt = useGT();
 
-  const player = useVideoPlayer(Site.heroVideoUrl, (video) => {
+  const player = useVideoPlayer(Site.url + Site.heroVideoPath, (video) => {
     video.loop = true;
     video.muted = true;
     video.volume = 0.8;
@@ -125,8 +125,10 @@ export function HeroVideo({ edge = 'none' }: { edge?: 'none' | 'right' | 'both' 
   useEffect(() => {
     if (!started && currentTime > 0) {
       setStarted(true);
+      // Stop polling once the first real frame has rendered so HeroVideo stays at 0 Hz.
+      player.timeUpdateEventInterval = 0;
     }
-  }, [currentTime, started]);
+  }, [currentTime, started, player]);
 
   const leftRadius = edge === 'both' ? 0 : 4;
   const rightRadius = edge === 'none' ? 4 : 0;

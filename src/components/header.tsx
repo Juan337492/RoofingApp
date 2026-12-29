@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Link, usePathname, type Href } from 'expo-router';
 import { msg, useGT, useMessages } from 'gt-react-native';
 import { useState } from 'react';
@@ -6,6 +5,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { firstPaint, OrangeButton, PressableLink, useLayoutWidth, type InteractionState } from '@/components/ui';
+import { WebImg } from '@/components/web-img';
 import { Site } from '@/constants/site';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { services } from '@/data/services';
@@ -52,7 +52,15 @@ function Brand({ compact }: { compact: boolean }) {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 }}>
         <View {...(compact ? firstPaint('brand-logo') : {})} style={{ width: compact ? 40 : 48, height: compact ? 40 : 48 }}>
           {/* The mark alone: the full logo's wordmark is unreadable at this size and repeats the text beside it. */}
-          <Image source={require('../../assets/images/logo-mark.png')} style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          <WebImg
+            nativeSource={require('../../assets/images/logo-mark.png')}
+            webSrc="/images/logo-mark.webp"
+            width={48}
+            height={48}
+            eager
+            style={{ width: '100%', height: '100%' }}
+            contentFit="contain"
+          />
         </View>
         <Text numberOfLines={1} {...(compact ? firstPaint('brand-name') : {})} style={{ fontFamily: Fonts.display, fontSize: compact ? 20 : 24, color: Colors.white, letterSpacing: 0.3 }}>
           Dynamic Roofing

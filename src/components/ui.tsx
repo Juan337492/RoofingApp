@@ -26,20 +26,36 @@ export const useTone = () => useContext(ToneContext);
 
 const subscribeToNothing = () => () => {};
 
+/** Single shared window-width context so the app attaches 1 resize listener instead of 65+. */
+const LayoutWidthContext = createContext<number>(0);
+
+export function LayoutWidthProvider({ children }: { children: React.ReactNode }) {
+  const { width } = useWindowDimensions();
+  const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  return <LayoutWidthContext.Provider value={hydrated ? width : 0}>{children}</LayoutWidthContext.Provider>;
+}
+
 /**
  * Window width that is safe to branch on while rendering. Static web export runs
  * with a width of 0, so hydration has to start from 0 too or React reports a
  * mismatch (#418). The real width takes over right after hydration, before paint.
  */
 export function useLayoutWidth() {
-  const { width } = useWindowDimensions();
-  const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
-  return hydrated ? width : 0;
+  return useContext(LayoutWidthContext);
 }
 
 export function useIsDesktop() {
   return useLayoutWidth() >= 820;
 }
+
+const alwaysFalse = () => false;
+
+/**
+ * For components whose desktop styles are driven purely by CSS @media queries on
+ * web (src/global.css), skipping context subscription avoids hydration re-renders
+ * while keeping native iOS/Android responsive.
+ */
+export const useDesktopNativeOnly = Platform.OS === 'web' ? alwaysFalse : useIsDesktop;
 
 /**
  * Makes a Pressable call the business. On web it is a real tel: link, which search
@@ -104,7 +120,9 @@ export function PressableLink({
 
 export function Heading({ children, level = 2, style }: { children: React.ReactNode; level?: 1 | 2 | 3; style?: object }) {
   const tone = useTone();
-  const isDesktop = useIsDesktop();
+  // On web, permanent @media (min-width: 820px) rules in global.css scale h1/h2/h3
+  // with zero JS hydration double-renders. Native still reads width via context.
+  const isDesktop = useDesktopNativeOnly();
   const sizes = isDesktop ? ({ 1: 56, 2: 38, 3: 23 } as const) : ({ 1: 38, 2: 30, 3: 21 } as const);
   return (
     <Text
@@ -233,7 +251,7 @@ export function CallButton({
  */
 export function PhoneLettering({ size, color }: { size?: number; color?: string }) {
   const tone = useTone();
-  const isDesktop = useIsDesktop();
+  const isDesktop = useDesktopNativeOnly();
   const fontSize = size ?? (isDesktop ? 64 : 44);
   const gt = useGT();
   return (
@@ -283,7 +301,7 @@ export function Section({
   /** Overrides the default first-paint spacing rule. */
   firstPaintName?: string;
 }) {
-  const isDesktop = useIsDesktop();
+  const isDesktop = useDesktopNativeOnly();
   // A caller that sets its own vertical padding keeps it on every screen size.
   const hasOwnVerticalPadding = style?.paddingVertical != null || style?.paddingTop != null || style?.paddingBottom != null;
   const v = variant ?? (alt ? 'raised' : 'dark');

@@ -1,13 +1,17 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { msg, T, useGT, useMessages } from 'gt-react-native';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Fragment } from 'react';
+import { Linking, Platform, Text, View } from 'react-native';
 
+import { HeroFade } from '@/components/hero-fade';
 import { HeroVideo } from '@/components/hero-video';
 import { Screen } from '@/components/screen';
+import { fullRun, hasLine, useLane } from '@/components/full-run';
+import { anchor, ROOF } from '@/components/line-geometry';
+import { LineLayer } from '@/components/line-layer';
 import { PageMeta } from '@/components/seo';
 import { ServiceAreaMap } from '@/components/service-area-map';
 import { ShingleColors, ShingleField, ShingleSwatch, TimberlineColors } from '@/components/shingle-field';
-import { FaqAccordion, FeaturedReview, ProcessSteps, ReviewCard, TrustBar } from '@/components/sections';
+import { ClaimPath, FaqAccordion, FeaturedReview, ReviewCard, TrustBar } from '@/components/sections';
 import {
   Body,
   Chip,
@@ -17,6 +21,7 @@ import {
   PhoneLettering,
   PressableLink,
   Section,
+  useDesktopNativeOnly,
   useIsDesktop,
   type InteractionState,
 } from '@/components/ui';
@@ -44,20 +49,20 @@ const serviceBlurbs: Record<string, string> = {
 const css = (value: string) => value as unknown as number;
 
 /**
- * One service in the index. The featured row runs the full width under an orange
- * rule, which also leaves an even number of rows to pair up beneath it.
+ * One service in the index. The featured row runs the full width under the roof
+ * (under an orange rule in the native apps, which do not draw the line). That also
+ * leaves an even number of rows to pair up beneath it.
  */
-function ServiceRow({ slug, name, featured }: { slug: string; name: string; featured?: boolean }) {
+function FeaturedServiceRow({ slug, name }: { slug: string; name: string }) {
   const isDesktop = useIsDesktop();
   const m = useMessages();
   return (
     <PressableLink
       href={{ pathname: '/services/[slug]', params: { slug } }}
-      firstPaintName={featured ? undefined : 'service-row'}
       style={(state) => [
-        featured
-          ? { width: '100%', paddingTop: 22, paddingBottom: 28, borderTopWidth: 3, borderTopColor: Colors.orange, gap: 6 }
-          : { width: isDesktop ? '47%' : '100%', paddingVertical: 20, borderTopWidth: 1, borderTopColor: Colors.border, gap: 4 },
+        hasLine
+          ? { paddingTop: 8, paddingBottom: 28, gap: 6, alignItems: isDesktop ? 'center' : undefined }
+          : { width: '100%', paddingTop: 22, paddingBottom: 28, borderTopWidth: 3, borderTopColor: Colors.orange, gap: 6 },
         state.focused && { outlineColor: Colors.orange, outlineStyle: 'solid', outlineWidth: 3, outlineOffset: 2 },
       ]}>
       {(state: InteractionState) => (
@@ -65,30 +70,88 @@ function ServiceRow({ slug, name, featured }: { slug: string; name: string; feat
           <Text
             style={{
               fontFamily: Fonts.heading,
-              fontSize: featured ? 40 : 28,
-              lineHeight: featured ? 44 : 32,
+              fontSize: 40,
+              lineHeight: 44,
               color: state.hovered || state.pressed ? Colors.orange : Colors.white,
               textDecorationLine: state.hovered ? 'underline' : 'none',
             }}>
             {m(name)}
           </Text>
-          <Body style={featured ? { fontSize: 18, lineHeight: 28 } : { fontSize: 16, lineHeight: 24 }}>{m(serviceBlurbs[slug])}</Body>
+          <Body style={{ fontSize: 18, lineHeight: 28, textAlign: hasLine && isDesktop ? 'center' : undefined }}>{m(serviceBlurbs[slug])}</Body>
         </>
       )}
     </PressableLink>
   );
 }
 
+function ServiceRow({ slug, name }: { slug: string; name: string }) {
+  const isDesktop = useDesktopNativeOnly();
+  const m = useMessages();
+  return (
+    <PressableLink
+      href={{ pathname: '/services/[slug]', params: { slug } }}
+      firstPaintName="service-row"
+      style={(state) => [
+        { width: isDesktop ? '47%' : '100%', paddingVertical: 20, borderTopWidth: 1, borderTopColor: Colors.border, gap: 4 },
+        state.focused && { outlineColor: Colors.orange, outlineStyle: 'solid', outlineWidth: 3, outlineOffset: 2 },
+      ]}>
+      {(state: InteractionState) => (
+        <>
+          <Text
+            style={{
+              fontFamily: Fonts.heading,
+              fontSize: 28,
+              lineHeight: 32,
+              color: state.hovered || state.pressed ? Colors.orange : Colors.white,
+              textDecorationLine: state.hovered ? 'underline' : 'none',
+            }}>
+            {m(name)}
+          </Text>
+          <Body style={{ fontSize: 16, lineHeight: 24 }}>{m(serviceBlurbs[slug])}</Body>
+        </>
+      )}
+    </PressableLink>
+  );
+}
+
+/**
+ * The top of the services section on web: a shingled gable that the orange line
+ * outlines, one lane wider than the column on each side. It is as tall as the roof
+ * is at that width, or as its content if that is taller. Pure CSS, so it is there
+ * from first paint.
+ */
+function RoofHead({ children }: { children: React.ReactNode }) {
+  const isDesktop = useIsDesktop();
+  const { offset } = useLane();
+  const slope = { aspectRatio: 2 / ROOF };
+  return (
+    <View style={[slope, { marginHorizontal: -offset, paddingHorizontal: offset, minHeight: css('auto') }]}>
+      <View {...anchor('gable')} style={[slope, { position: 'absolute', top: 0, left: 0, right: 0 }, { clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' } as object]}>
+        <ShingleField colors={ShingleColors.charcoal} />
+      </View>
+      <View
+        {...firstPaint('roof-head')}
+        style={isDesktop ? { paddingTop: 136, alignItems: 'center', gap: 28 } : { paddingTop: css('calc(30.4vw + 4px)'), gap: Spacing.sm }}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** Native apps keep the plain heading and rule. */
+const Head = hasLine ? RoofHead : Fragment;
+
 export default function HomeScreen() {
   const isDesktop = useIsDesktop();
   const gt = useGT();
+  const { markAbove } = useLane();
   const claimSteps = getService('insurance-claims')!.process;
   // On wide web screens the video runs off the right edge of the window. That needs
   // CSS lengths, so tablets in the native app keep the two columns inside the page width.
   const bleed = isDesktop && Platform.OS === 'web';
 
   return (
-    <Screen>
+    <Screen ctaMark={hasLine} overlay={<LineLayer layout={fullRun} />}>
       <PageMeta title="Dynamic Roofing | Roofing & Storm Damage Experts in Dallas, GA" description="Dallas, GA's trusted roofing and storm damage experts. Free roof inspections, insurance claim specialists, GAF certified. Serving west metro Atlanta." />
 
       {/* Hero: headline and phone first, the crew's video beside it, over a charcoal roof that shingles itself */}
@@ -96,15 +159,7 @@ export default function HomeScreen() {
         <ShingleField colors={ShingleColors.charcoal} />
         {/* Fade the shingles out behind the text so the headline sits on near-solid black:
             left to right on desktop (text on the left), top to bottom on phones (text above the video). */}
-        <View {...firstPaint('hero-fade')} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
-          <LinearGradient
-            colors={['rgba(13, 13, 13, 0.97)', 'rgba(13, 13, 13, 0.9)', 'rgba(13, 13, 13, 0.3)', 'rgba(13, 13, 13, 0.05)']}
-            locations={isDesktop ? [0, 0.4, 0.62, 1] : [0, 0.45, 0.75, 1]}
-            start={{ x: 0, y: 0 }}
-            end={isDesktop ? { x: 1, y: 0 } : { x: 0, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
+        <HeroFade isDesktop={isDesktop} />
         <Section
           variant="transparent"
           firstPaintName="hero-section"
@@ -154,16 +209,21 @@ export default function HomeScreen() {
         </Section>
       </View>
 
-      <TrustBar />
+      <View {...anchor('trust')}>
+        <TrustBar />
+      </View>
 
       {/* Services: a plain index of what we do, not a grid of cards */}
-      <Section style={{ gap: Spacing.lg }}>
-        <Heading level={2}>
-          <T>What we fix and install</T>
-        </Heading>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          {services.map((service, i) => (
-            <ServiceRow key={service.slug} slug={service.slug} name={service.name} featured={i === 0} />
+      <Section style={{ gap: hasLine ? 0 : Spacing.lg, paddingTop: hasLine ? 36 : undefined }}>
+        <Head>
+          <Heading level={2}>
+            <T>What we fix and install</T>
+          </Heading>
+          <FeaturedServiceRow slug={services[0].slug} name={services[0].name} />
+        </Head>
+        <View {...anchor('column')} style={{ marginTop: hasLine && isDesktop ? 12 : 0, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+          {services.slice(1).map((service) => (
+            <ServiceRow key={service.slug} slug={service.slug} name={service.name} />
           ))}
         </View>
       </Section>
@@ -178,18 +238,21 @@ export default function HomeScreen() {
             <T>We work for you, not the insurance company. Most homeowners never have to argue with an adjuster.</T>
           </Body>
         </View>
-        <ProcessSteps steps={claimSteps} />
-        <View style={{ flexDirection: 'row' }}>
-          <OrangeButton label={gt('Read about insurance claims')} variant="outline" href="/services/insurance-claims" />
-        </View>
+        <ClaimPath steps={claimSteps}>
+          <View style={{ flexDirection: 'row' }}>
+            <OrangeButton label={gt('Read about insurance claims')} variant="outline" href="/services/insurance-claims" />
+          </View>
+        </ClaimPath>
       </Section>
 
       {/* Reviews: the one light section, so the page changes pace halfway down */}
       <Section variant="light" style={{ gap: Spacing.xl }}>
-        <Heading level={2}>
-          <T>What homeowners say</T>
-        </Heading>
-        <FeaturedReview name={featured.name} service={featured.service} text={featured.text} />
+        <View {...anchor('reviews-title')} style={{ alignSelf: 'flex-start' }}>
+          <Heading level={2}>
+            <T>What homeowners say</T>
+          </Heading>
+        </View>
+        <FeaturedReview name={featured.name} service={featured.service} text={featured.text} starSlot={hasLine} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xl }}>
           {supporting.map((r) => (
             <ReviewCard key={r.name} name={r.name} place={r.service ?? msg('Google review')} text={r.text} />
@@ -217,7 +280,11 @@ export default function HomeScreen() {
               <OrangeButton label={gt('Compare shingles')} href="/shingles" />
             </View>
           </View>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis:320, maxWidth: 548, gap: Spacing.md }}>
+          <View
+            style={[
+              { flexGrow: 1, flexShrink: 1, flexBasis: 320, maxWidth: 548, gap: Spacing.md },
+              Platform.OS === 'web' ? ({ contentVisibility: 'auto', containIntrinsicBlockSize: 'auto 300px' } as object) : null,
+            ]}>
             {/* Three across at every width, so the six always make two even rows. */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.lg }}>
               {TimberlineColors.map((color, i) => (
@@ -252,35 +319,37 @@ export default function HomeScreen() {
               ))}
             </View>
           </View>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis:320, maxWidth: 500 }}>
+          <View {...anchor('map')} style={{ flexGrow: 1, flexShrink: 1, flexBasis:320, maxWidth: 500 }}>
             <ServiceAreaMap />
           </View>
         </View>
       </Section>
 
-      {/* FAQ highlights */}
-      <Section alt>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Spacing.xxl, rowGap: Spacing.lg }}>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis:260, maxWidth: 340, gap: Spacing.md }}>
-            <Heading level={2}>
-              <T>Common questions</T>
-            </Heading>
-            <Body>
-              <T>Have a question that isn{'’'}t here? Call and ask.</T>
-            </Body>
-            <PhoneLettering size={36} />
+      {/* FAQ highlights, with room below for the lines to turn in and close into the logo */}
+      <View {...anchor('faq')}>
+        <Section alt style={{ paddingBottom: hasLine ? markAbove : undefined }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Spacing.xxl, rowGap: Spacing.lg }}>
+            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis:260, maxWidth: 340, gap: Spacing.md }}>
+              <Heading level={2}>
+                <T>Common questions</T>
+              </Heading>
+              <Body>
+                <T>Have a question that isn{'’'}t here? Call and ask.</T>
+              </Body>
+              <PhoneLettering size={36} />
+            </View>
+            <View style={{ flexGrow: 2, flexShrink: 1, flexBasis: 320, maxWidth: 700 }}>
+              <FaqAccordion
+                faqs={[
+                  ...getService('roof-replacement')!.faqs.slice(0, 2),
+                  ...getService('storm-damage-roofing')!.faqs.slice(0, 1),
+                  ...getService('insurance-claims')!.faqs.slice(0, 1),
+                ]}
+              />
+            </View>
           </View>
-          <View style={{ flexGrow: 2, flexShrink: 1, flexBasis: 320, maxWidth: 700 }}>
-            <FaqAccordion
-              faqs={[
-                ...getService('roof-replacement')!.faqs.slice(0, 2),
-                ...getService('storm-damage-roofing')!.faqs.slice(0, 1),
-                ...getService('insurance-claims')!.faqs.slice(0, 1),
-              ]}
-            />
-          </View>
-        </View>
-      </Section>
+        </Section>
+      </View>
     </Screen>
   );
 }
